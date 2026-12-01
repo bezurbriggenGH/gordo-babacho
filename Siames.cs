@@ -387,6 +387,7 @@ static class Program
         try { SetProcessDpiAwareness(2); } catch { }
         if (a.Length == 2 && a[0] == "--sheet") { Sheet(a[1]); return 0; }
         if (a.Length == 2 && a[0] == "--test") { System.IO.File.WriteAllText(a[1], Test()); return 0; }
+        if (a.Length == 2 && a[0] == "--big") { Big(a[1]); return 0; }
         bool first;
         using (var mx = new Mutex(true, "SiamesGordoPet", out first))
         {
@@ -395,6 +396,22 @@ static class Program
             Application.Run(new PetForm());
         }
         return 0;
+    }
+    static void Big(string f)
+    {
+        using (var b = new Bitmap(1500, 1060))
+        using (var g = Graphics.FromImage(b))
+        {
+            g.Clear(Color.FromArgb(120, 150, 160)); int i = 0;
+            foreach (St s in new[] { St.Sit, St.Walk, St.Pet, St.Chase, St.Drag, St.Sleep })
+            {
+                var c = new Cat(new RectangleF(-5000, -5000, 10000, 10000), 1);
+                c.X = 0; c.State = s; c.Phase = 1; c.LookX = .4f; c.Scale = 2.2f; c.Y = c.FloorY;
+                for (int k = 0; k < 45; k++) c.A.Update(c, .02f);
+                Art.Draw(g, c, 250 + (i % 3) * 490, 330 + (i / 3) * 520); i++;
+            }
+            b.Save(f);
+        }
     }
     static void Sheet(string f)
     {

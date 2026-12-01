@@ -7,7 +7,7 @@ public class Anim
 {
     static readonly float[] Stand = { 44,-28, 14,-40, -24,-42, -58,-28, -76,4, -66,34, -34,49, 4,53, 40,44, 62,24, 66,-2, 58,-20 };
     static readonly float[] Loaf = { 44,-10, 14,-24, -24,-28, -60,-16, -82,14, -80,44, -44,58, 4,60, 44,59, 68,50, 72,22, 60,0 };
-    static readonly float[] SitC = { 38,-48, 6,-46, -26,-32, -58,-6, -78,28, -70,53, -36,60, 4,61, 40,60, 66,46, 68,14, 54,-20 };
+    static readonly float[] SitC = { 40,-58, 10,-56, -24,-38, -58,-8, -78,28, -70,53, -36,60, 4,61, 40,60, 66,46, 68,14, 54,-20 };
     static readonly float[] Hang = { 28,-30, 6,-34, -16,-28, -36,-8, -50,18, -50,44, -30,62, 2,68, 34,60, 52,38, 48,10, 40,-14 };
 
     public float[] C = (float[])Stand.Clone();
@@ -77,7 +77,7 @@ public class Anim
 
         // cabeza
         float hx = 54, hy = -20, tilt = 0;
-        if (s == St.Sit) { hx = 30; hy = -50; tilt = (float)Math.Sin(t * .6f) * 4; }
+        if (s == St.Sit) { hx = 30; hy = -61; tilt = (float)Math.Sin(t * .6f) * 4; }
         if (s == St.Sit && Lick > .05f) { hx += 7 * Lick; hy += (6 + (float)Math.Sin(t * 13) * 4) * Lick; tilt += 12 * Lick; }
         if (yawn > 0) { hy -= 5 * yawn; tilt -= 12 * yawn; }
         if (s == St.Sleep) { hx = 52; hy = 20 + (float)Math.Sin(t * 1.5f) * 1.6f; tilt = 7; }
@@ -211,14 +211,20 @@ public static class Art
         if (upper > .3f)
         {
             var pts = new[] { new PointF(hx, hy), new PointF(mx, my), new PointF(fx, fy - 11) };
-            using (var p = P(Out, 25)) g.DrawCurve(p, pts, .5f);
             float dy = Math.Abs(fy - hy) < 14 ? 14 : fy - hy;
+            using (var b = new LinearGradientBrush(new PointF(hx, hy - 12), new PointF(hx, hy + dy), Color.FromArgb(0, Out), Out))
+            {
+                b.WrapMode = WrapMode.TileFlipXY;
+                var cb = new ColorBlend(4); cb.Colors = new[] { Color.FromArgb(0, Out), Color.FromArgb(0, Out), Color.FromArgb(200, Out), Out }; cb.Positions = new[] { 0, .2f, .6f, 1 };
+                b.InterpolationColors = cb;
+                using (var p = new Pen(b, 24)) { p.StartCap = p.EndCap = LineCap.Round; p.LineJoin = LineJoin.Round; g.DrawCurve(p, pts, .5f); }
+            }
             using (var b = new LinearGradientBrush(new PointF(hx, hy - 12), new PointF(hx, hy + dy), top, bot))
             {
                 b.WrapMode = WrapMode.TileFlipXY;
                 var cb = new ColorBlend(3); cb.Colors = new[] { top, far ? bot : Mix(Fawn, SealL, .35f), bot }; cb.Positions = new[] { 0, .6f, 1 };
                 b.InterpolationColors = cb;
-                using (var p = new Pen(b, 21.5f)) { p.StartCap = p.EndCap = LineCap.Round; g.DrawCurve(p, pts, .5f); }
+                using (var p = new Pen(b, 21.5f)) { p.StartCap = p.EndCap = LineCap.Round; p.LineJoin = LineJoin.Round; g.DrawCurve(p, pts, .5f); }
             }
         }
         // zarpa con deditos
@@ -226,6 +232,7 @@ public static class Art
         if (!far)
         {
             Fill(g, Color.FromArgb(40, Light), fx + 4, fy - 11, 10, 3.6f);
+            if (upper > .3f) { Line(g, Color.FromArgb(210, H(0xE8DCC8)), 1.4f, fx + 11, fy - 4, fx + 12.5f, fy - 1); Line(g, Color.FromArgb(210, H(0xE8DCC8)), 1.4f, fx + 16, fy - 5, fx + 18, fy - 2); }
             Line(g, SealD, 1.6f, fx + 8, fy - 7, fx + 9, fy - 2);
             Line(g, SealD, 1.6f, fx + 13, fy - 8, fx + 14, fy - 3);
         }
@@ -243,7 +250,7 @@ public static class Art
         Tail(g, c, a);
         float[] F = a.Feet;
         bool sit = c.State == St.Sit;
-        float shY = sit ? 6 : 24;
+        float shY = sit ? -4 : 24;
         Leg(g, -28, 30, F[0], F[1], true, true, a.LegA);
         if (!sit) Leg(g, 44, shY, F[2], F[3], false, true, a.LegA);
 
@@ -258,18 +265,15 @@ public static class Art
             Glow(g, Color.FromArgb(120, SealL), bb.X + bb.Width * .42f, bb.Y + bb.Height * .42f, 34, 30, .1f);
             Glow(g, Color.FromArgb(120, Fawn), bb.X + bb.Width * .5f, bb.Bottom + 7, 92, 24, .25f); // sombra inferior
             Glow(g, Color.FromArgb(150, Light), bb.X + bb.Width * .62f, bb.Y + bb.Height * .7f, 40, 26, .1f);
-            Glow(g, Color.FromArgb(240, H(0xF6E8CF)), a.HX - 1, a.HY + 44, 34, 30, .2f); // panza
+            Glow(g, Color.FromArgb(240, H(0xF6E8CF)), a.HX - 1, a.HY + 46, 36, 34, .25f); // panza
             Glow(g, Color.FromArgb(120, SealL), a.HX, a.HY + 30, 40, 14, .2f);  // sombra de la cabeza
             // mechones de pelo
-            for (int i = 0; i < 16; i++)
-            {
-                float mx = bb.X + bb.Width * (.14f + .035f * i), my = bb.Y + bb.Height * (.3f + .11f * (i * 3 % 5));
-                Line(g, Color.FromArgb(70, i % 3 == 0 ? Light : SealL), 1.5f, mx, my, mx - 4, my + 4, mx - 9, my + 6);
-            }
+            Fur(g, pt);
             g.Restore(k);
-            using (var p = P(Out, 2.2f)) g.DrawPath(p, body);
+            using (var p = P(Color.FromArgb(150, Out), 1.5f)) g.DrawPath(p, body);
+            Fringe(g, pt);
         }
-        if (sit) { Leg(g, 50, 10, F[2], F[3], false, false, a.LegA); Glow(g, Mix(Cream, Light, .35f), 49, 8, 17, 20, .2f); }
+        if (sit) { Leg(g, 50, 2, F[2], F[3], false, false, a.LegA); using (var bp = new GraphicsPath()) { bp.AddClosedCurve(pt, .62f); var ks = g.Save(); g.SetClip(bp, CombineMode.Intersect); Glow(g, Mix(Cream, Light, .4f), 48, -2, 17, 24, .15f); g.Restore(ks); } }
         // rollito
         if (!sit && c.State != St.Drag) Line(g, Color.FromArgb(150, Fawn), 2.2f, -12, 40 + a.Belly * .6f, 8, 45 + a.Belly, 26, 38 + a.Belly * .6f);
 
@@ -280,20 +284,112 @@ public static class Art
         {
             bp.AddClosedCurve(pt, .62f);
             var ks = g.Save(); g.SetClip(bp, CombineMode.Intersect);
-            Glow(g, Mix(Cream, Fawn, .3f), tx, ty, hr, hr * .98f, .6f);
+            Glow(g, Color.FromArgb(170, Mix(Cream, Fawn, .4f)), tx, ty, hr, hr * .98f, .15f);
+            using (var hp = new GraphicsPath())
+            {
+                for (int i = 0; i < 46; i++)
+                {
+                    double th = fu[i * 4] * Math.PI * 2; float rr = (float)Math.Sqrt(fu[i * 4 + 1]) * hr * .85f;
+                    Seg(hp, tx + (float)Math.Cos(th) * rr, ty + (float)Math.Sin(th) * rr, -3 - fu[i * 4 + 2] * 2, 4 + fu[i * 4 + 3] * 3);
+                }
+                Strokes(g, hp, Color.FromArgb(80, SealL), 1);
+            }
             g.Restore(ks);
         }
         Line(g, Color.FromArgb(170, Fawn), 2.2f, tx + hr * .25f, ty - hr * .82f, tx + hr * .82f, ty - hr * .25f, tx + hr * .72f, ty + hr * .5f);
 
         Leg(g, 28, shY + (rest && !sit ? 20 : 2), F[6], F[7], false, false, a.LegA);
-        if (!rest || sit) Glow(g, Mix(Cream, Light, .25f), 28, shY, 20, 20, .25f);
+        if (!rest || sit) Glow(g, Mix(Cream, Light, .25f), 28, shY, 20, 24, .15f);
 
         var hs = g.Save();
-        g.TranslateTransform(a.HX, a.HY); g.RotateTransform(a.Tilt); g.ScaleTransform(.95f, .95f);
+        g.TranslateTransform(a.HX, a.HY); g.RotateTransform(a.Tilt); g.ScaleTransform(1.02f, 1.02f);
         Head(g, c, a);
         g.Restore(hs);
         // pata levantada delante de la boca al lamerse
         if (a.Lick > .5f) { Fill(g, Out, F[6] + 2, F[7] - 8, 14, 10); Fill(g, Seal, F[6] + 2, F[7] - 8, 12.4f, 8.4f); }
+    }
+
+    // pelo: cada mechon guarda su lugar relativo al contorno, asi acompana la deformacion
+    const int NF = 460;
+    static readonly float[] fu = MakeFur(NF * 4, 7), hu = MakeFur(300 * 3, 11);
+    static float[] MakeFur(int n, int seed)
+    {
+        var r = new Random(seed); var a = new float[n];
+        for (int i = 0; i < n; i++) a[i] = (float)r.NextDouble();
+        return a;
+    }
+    static PointF On(PointF[] p, float t)
+    {
+        int n = p.Length, i = (int)t % n; float f = t - (int)t;
+        PointF a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n], d = p[(i + 2) % n];
+        float f2 = f * f, f3 = f2 * f;
+        return new PointF(
+            .5f * (2 * b.X + (c.X - a.X) * f + (2 * a.X - 5 * b.X + 4 * c.X - d.X) * f2 + (3 * b.X - a.X - 3 * c.X + d.X) * f3),
+            .5f * (2 * b.Y + (c.Y - a.Y) * f + (2 * a.Y - 5 * b.Y + 4 * c.Y - d.Y) * f2 + (3 * b.Y - a.Y - 3 * c.Y + d.Y) * f3));
+    }
+    static void Strokes(Graphics g, GraphicsPath p, Color c, float w)
+    {
+        using (var n = new Pen(c, w)) g.DrawPath(n, p);
+    }
+    static void Seg(GraphicsPath p, float x, float y, float dx, float dy) { p.StartFigure(); p.AddLine(x, y, x + dx, y + dy); }
+
+    static void Fur(Graphics g, PointF[] pt)
+    {
+        float cx = 0, cy = 0; foreach (var q in pt) { cx += q.X / pt.Length; cy += q.Y / pt.Length; }
+        using (var dark = new GraphicsPath()) using (var mid = new GraphicsPath()) using (var light = new GraphicsPath())
+        {
+            for (int i = 0; i < NF; i++)
+            {
+                float t = fu[i * 4] * pt.Length, r = (float)Math.Sqrt(fu[i * 4 + 1]) * .97f, z = 5 + fu[i * 4 + 2] * 6, v = fu[i * 4 + 3];
+                PointF e = On(pt, t);
+                float x = cx + (e.X - cx) * r, y = cy + (e.Y - cy) * r;
+                // el pelo nace en la cabeza y cae hacia la cola; en el pecho cae recto
+                float ang = x > cx + 34 ? 1.75f : 2.75f - .35f * (y - cy) / 40;
+                ang += (v - .5f) * .5f;
+                float dx = (float)Math.Cos(ang) * z, dy = (float)Math.Sin(ang) * z;
+                bool upper = t > .8f && t < 5 && r > .35f;
+                Seg(v < (upper ? .55f : .12f) ? dark : v < (upper ? .85f : .5f) ? mid : light, x, y, dx, dy);
+            }
+            Strokes(g, dark, Color.FromArgb(75, SealD), .9f);
+            Strokes(g, mid, Color.FromArgb(75, Fawn), 1.1f);
+            Strokes(g, light, Color.FromArgb(80, H(0xF4E3C6)), .9f);
+        }
+    }
+    static void Fringe(Graphics g, PointF[] pt)
+    {
+        using (var up = new GraphicsPath()) using (var lo = new GraphicsPath())
+        {
+            PointF cen = new PointF(); foreach (var q in pt) { cen.X += q.X / pt.Length; cen.Y += q.Y / pt.Length; }
+            for (int i = 0; i < 130; i++)
+            {
+                float t = i * pt.Length / 130f, v = fu[i];
+                PointF a = On(pt, t), b = On(pt, (t + .12f) % pt.Length);
+                float ox = a.X - cen.X, oy = a.Y - cen.Y, on = (float)Math.Sqrt(ox * ox + oy * oy) + .01f; ox /= on; oy /= on;
+                float tx = b.X - a.X, ty = b.Y - a.Y, n = (float)Math.Sqrt(tx * tx + ty * ty) + .01f; tx /= n; ty /= n;
+                if (t > 5 && t < 9) { if (a.Y > 56) continue; }
+                float z = 3.5f + v * 3.5f, sl = t < 5.5f ? -.8f : .8f;  // inclinado hacia la cola
+                Seg(t > .5f && t < 6 ? up : lo, a.X + (cen.X - a.X) * .02f, a.Y + (cen.Y - a.Y) * .02f, (Math.Abs(tx) * -.8f + ox * .5f) * z, (tx < 0 ? ty : -ty) * .8f * z + oy * .5f * z);
+            }
+            Strokes(g, up, Color.FromArgb(190, Mix(Out, Fawn, .35f)), 1.3f);
+            Strokes(g, lo, Color.FromArgb(190, Mix(Cream, Fawn, .35f)), 1.2f);
+        }
+    }
+    static void HeadFur(Graphics g, float fx, float fy)
+    {
+        using (var dark = new GraphicsPath()) using (var mid = new GraphicsPath()) using (var light = new GraphicsPath())
+        {
+            for (int i = 0; i < 300; i++)
+            {
+                double th = hu[i * 3] * Math.PI * 2; float r = (float)Math.Sqrt(hu[i * 3 + 1]), v = hu[i * 3 + 2];
+                float x = (float)Math.Cos(th) * 39 * r, y = 3 + (float)Math.Sin(th) * 35 * r;
+                float dx = x - fx * .6f, dy = y - 14, n = (float)Math.Sqrt(dx * dx + dy * dy) + .01f, z = 3 + v * 4;
+                bool blaze = Math.Abs(x - fx) < 10 || (y > 8 && Math.Abs(x - fx) < 22);
+                Seg(blaze ? (v < .5f ? dark : mid) : Math.Abs(x) > 24 ? (v < .6f ? light : mid) : v < .35f ? light : v < .7f ? dark : mid, x, y, dx / n * z, dy / n * z);
+            }
+            Strokes(g, dark, Color.FromArgb(120, SealD), 1);
+            Strokes(g, mid, Color.FromArgb(80, Mix(Fawn, Cream, .3f)), 1);
+            Strokes(g, light, Color.FromArgb(70, H(0xEBD3AE)), .9f);
+        }
     }
 
     static void Ear(Graphics g, int s, float rot)
@@ -332,18 +428,37 @@ public static class Art
             p.AddClosedCurve(Pts(HeadC), .6f);
             using (var b = new LinearGradientBrush(new PointF(0, -38), new PointF(0, 42), Mix(Cream, Fawn, .25f), Cream)) g.FillPath(b, p);
             var k = g.Save(); g.SetClip(p, CombineMode.Intersect);
-            Glow(g, Color.FromArgb(225, Seal), fx, fy + 11, 39, 32, .25f);
-            Glow(g, Color.FromArgb(215, Seal), fx, fy - 12, 17, 30, .2f);   // franja de la frente
+            Glow(g, Color.FromArgb(245, Seal), fx, fy + 9, 43, 36, .38f);
+            Glow(g, Color.FromArgb(240, Seal), fx, fy - 12, 23, 34, .3f);   // franja de la frente
             Glow(g, Color.FromArgb(170, Seal), -27, -24, 17, 15, .2f);      // base de las orejas
             Glow(g, Color.FromArgb(170, Seal), 27, -24, 17, 15, .2f);
-            Glow(g, Color.FromArgb(120, Light), fx - 19, fy - 17, 11, 8, .1f);  // manchas claras sobre los ojos
-            Glow(g, Color.FromArgb(120, Light), fx + 19, fy - 17, 11, 8, .1f);
+            Glow(g, Color.FromArgb(75, Light), fx - 19, fy - 17, 11, 8, .1f);  // manchas claras sobre los ojos
+            Glow(g, Color.FromArgb(75, Light), fx + 19, fy - 17, 11, 8, .1f);
             Glow(g, Color.FromArgb(240, SealD), fx, fy + 14, 21, 24, .3f);
             Glow(g, Color.FromArgb(150, Light), -36, 14, 11, 16, .1f);   // cachetes
             Glow(g, Color.FromArgb(150, Light), 37, 14, 10, 16, .1f);
+            HeadFur(g, fx, fy);
             g.Restore(k);
-            using (var n = P(Out, 2.2f)) g.DrawPath(n, p);
+            using (var n = P(Color.FromArgb(170, Out), 1.5f)) g.DrawPath(n, p);
         }
+        using (var ch = new GraphicsPath())  // cachetes peludos
+        {
+            for (int i = 0; i < 9; i++)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float u = i / 8f;
+                    if (u > .6f) continue;
+                    Seg(ch, s * (39.5f - u * u * 13), 6 + u * 26, s * (3.5f - u * 2), 5 + hu[i] * 3);
+                }
+            Strokes(g, ch, Color.FromArgb(200, Mix(Cream, Fawn, .4f)), 1.4f);
+        }
+        // puente de la nariz y lineas junto al lagrimal
+        Line(g, Color.FromArgb(55, Cream), 1.6f, fx - 5, fy - 3, fx - 5.5f, fy + 3, fx - 6, fy + 8);
+        Line(g, Color.FromArgb(55, Cream), 1.6f, fx + 5, fy - 3, fx + 5.5f, fy + 3, fx + 6, fy + 8);
+        Line(g, Color.FromArgb(190, H(0x0F0A09)), 2, fx - 8, fy + 1, fx - 9, fy + 6);
+        Line(g, Color.FromArgb(190, H(0x0F0A09)), 2, fx + 8, fy + 1, fx + 9, fy + 6);
+        // menton
+        Glow(g, Color.FromArgb(120, SealL), fx, fy + 29, 10, 6, .2f);
         // hocico
         float open = a.Mouth, my = fy + 17;
         if (open > .06f)
@@ -367,9 +482,16 @@ public static class Art
         Fill(g, Color.FromArgb(90, Color.White), fx - 1.5f, my - 7.8f, 2.4f, 1.1f);
         if (a.Lick > .5f) Fill(g, Pink, fx + 5, my + 9 + (float)Math.Sin(c.Time * 13) * 2, 4.5f, 5.5f);
 
+        for (int s = -1; s <= 1; s += 2)
+            for (int j = 0; j < 5; j++)
+                Fill(g, Color.FromArgb(170, H(0x120C0B)), fx + s * (6 + (j % 3) * 3.2f), my - 1.5f + (j / 3) * 3, .8f, .8f);
+        Line(g, H(0x0F0A09), 1.3f, fx, my - 2, fx, my + 2);
         Eye(g, c, a, fx, fy, -1); Eye(g, c, a, fx, fy, 1);
 
         float w = (float)Math.Sin(c.Time * 3) * 1.2f;
+        for (int s = -1; s <= 1; s += 2)  // cejas
+            for (int j = 0; j < 2; j++)
+                Line(g, Color.FromArgb(150, 255, 250, 240), .9f, fx + s * (14 + j * 4), fy - 14, fx + s * (19 + j * 7), fy - 25 + j * 3, fx + s * (28 + j * 8), fy - 33 + j * 7);
         for (int s = -1; s <= 1; s += 2)
             for (int j = 0; j < 3; j++)
                 Line(g, Color.FromArgb(215, 255, 250, 240), 1.2f, fx + s * 13, my - 1 + j * 2.6f,
@@ -394,13 +516,24 @@ public static class Art
                 var k2 = g.Save(); g.SetClip(p, CombineMode.Intersect);
                 float lx = a.LX * 2.6f * s, ly = a.LY * 2;
                 Fill(g, H(0x6F98BE), lx, ly, 10.2f, 10.8f);
+                using (var ring = new Pen(H(0x2E4A68), 1.8f)) g.DrawEllipse(ring, lx - 9.6f, ly - 10.2f, 19.2f, 20.4f);
                 Glow(g, H(0xCDE6F7), lx, ly + 4, 9.4f, 8, .25f);
                 float pw = c.State == St.Chase ? 6.2f : c.State == St.Drag || c.State == St.Air ? 3 : 4.4f;
+                using (var ir = new GraphicsPath())
+                {
+                    for (int q = 0; q < 14; q++)
+                    {
+                        double an = q * Math.PI / 7; float ca = (float)Math.Cos(an), sa = (float)Math.Sin(an);
+                        Seg(ir, lx + ca * 5, ly + sa * 6, ca * 3.6f, sa * 3.6f);
+                    }
+                    Strokes(g, ir, Color.FromArgb(105, 60, 100, 140), .9f);
+                }
                 Fill(g, H(0x141826), lx * 1.1f, ly, pw, 7.2f);
                 Glow(g, Color.FromArgb(110, 10, 20, 50), 0, -t * .8f, 14, 7, .3f);
                 Fill(g, Color.FromArgb(245, Color.White), lx - 3.4f * s, ly - 3.8f, 2.6f, 2.8f);
                 Fill(g, Color.FromArgb(190, Color.White), lx + 3, ly + 3.6f, 1.4f, 1.4f);
                 g.Restore(k2);
+                using (var n = P(Color.FromArgb(90, 176, 140, 118), 3.8f)) g.DrawPath(n, p);
                 using (var n = P(H(0x1E1311), 2)) g.DrawPath(n, p);
                 using (var n = P(H(0x1E1311), 3.2f)) g.DrawBezier(n, -12, 2, -7, -t * .62f, 7, -t, 12, 0);
             }
@@ -443,7 +576,7 @@ public static class Art
         {
             var m = g.MeasureString(c.Say, f);
             // se mantiene dentro del monitor
-            float bx = -m.Width / 2, by = -140;
+            float bx = -m.Width / 2, by = -146;
             float l = (c.B.Left - c.X) / c.Scale + 8, r = (c.B.Right - c.X) / c.Scale - 8;
             if (bx - 8 < l) bx = l + 8;
             if (bx + m.Width + 8 > r) bx = r - m.Width - 8;
