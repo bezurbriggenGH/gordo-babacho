@@ -16,5 +16,5 @@ Si no hay un monitor vertical, usa el secundario; si tampoco hay, el principal.
 
 ## Archivos
 
-- `Siames.cs`: comportamiento, física, ventana y menú.
+- `Siames.cs`: comportamiento, física, ventana y menús.
 - `Arte.cs`: dibujo y animación.
