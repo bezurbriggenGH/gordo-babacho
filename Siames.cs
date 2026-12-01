@@ -229,6 +229,8 @@ public class PetForm : Form
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LII l);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
 
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+
     readonly Cat cat;
     readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
     readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
@@ -284,6 +286,56 @@ public class PetForm : Form
             return Icon.FromHandle(b.GetHicon());
         }
     }
+    // La ventana nunca toma el foco, asi que el menu no se entera de los clics afuera: se vigila aca.
+    readonly System.Windows.Forms.Timer menuWatch = new System.Windows.Forms.Timer();
+    readonly System.Diagnostics.Stopwatch menuAway = new System.Diagnostics.Stopwatch();
+    bool menuArmed, fakePress;
+
+    static bool Pressed(int k) { return GetAsyncKeyState(k) != 0; }
+    static bool InMenu(ToolStripDropDown d, Point p)
+    {
+        if (d.Bounds.Contains(p)) return true;
+        foreach (ToolStripItem i in d.Items)
+        {
+            var m = i as ToolStripMenuItem;
+            if (m != null && m.HasDropDownItems && m.DropDown.Visible && InMenu(m.DropDown, p)) return true;
+        }
+        return false;
+    }
+    void WatchMenu()
+    {
+        if (!menu.Visible) { menuWatch.Stop(); return; }
+        bool press = Pressed(1) | Pressed(2) | Pressed(4), esc = Pressed(27);
+        if (!menuArmed) { menuArmed = !press && !esc; return; } // ignora el clic que lo abrio
+        press |= fakePress;
+        if (InMenu(menu, Cursor.Position)) { menuAway.Reset(); if (esc) menu.Close(); return; }
+        if (!menuAway.IsRunning) menuAway.Restart();
+        if (press || esc || menuAway.ElapsedMilliseconds > 3000) menu.Close();
+    }
+    // prueba con el menu real, abierto lejos del cursor: cierre por tiempo y por clic afuera
+    public void MenuTest(string f)
+    {
+        timer.Stop(); string o = "";
+        var b = cat.B; Point p = new Point((int)b.Left + 400, (int)b.Top + (Cursor.Position.Y > b.Top + 900 ? 200 : 1300));
+        foreach (bool click in new[] { false, true, false })
+        {
+            fakePress = false; menu.Show(p);
+            bool opened = menu.Visible;
+            var w = System.Diagnostics.Stopwatch.StartNew(); bool at1 = false; long closed = -1;
+            while (w.ElapsedMilliseconds < 7000)
+            {
+                Application.DoEvents(); Thread.Sleep(5);
+                if (w.ElapsedMilliseconds < 1000) at1 = menu.Visible;
+                else if (click) fakePress = true;
+                if (!menu.Visible) { closed = w.ElapsedMilliseconds; break; }
+            }
+            o += (click ? "clic" : "tiempo") + " abierto=" + opened + " sigueAl1s=" + at1 + " cerroMs=" + closed + "\r\n";
+            if (menu.Visible) menu.Close();
+        }
+        System.IO.File.WriteAllText(f, o);
+        Close();
+    }
+
     void BuildMenu()
     {
         menu.Items.Add("Darle de comer", null, delegate { cat.Feed(); });
@@ -303,6 +355,14 @@ public class PetForm : Form
         hide.CheckedChanged += delegate { Visible = !hide.Checked; };
         menu.Items.Add(hide);
         menu.Items.Add(new ToolStripSeparator());
+        menuWatch.Interval = 30; menuWatch.Tick += delegate { WatchMenu(); };
+        menu.Opened += delegate
+        {
+            menuArmed = false; menuAway.Reset();
+            Pressed(1); Pressed(2); Pressed(4); Pressed(27);
+            menuWatch.Start();
+        };
+        menu.Closed += delegate { menuWatch.Stop(); };
         menu.Items.Add("Salir", null, delegate { Close(); });
     }
 
@@ -313,7 +373,7 @@ public class PetForm : Form
         if (frame++ % 60 == 0)
         {
             cat.B = PickScreen();
-            SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);
+            if (!menu.Visible) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);
         }
         Point m = Cursor.Position;
         // zona de caricias: el cursor cerca del cuerpo
@@ -388,6 +448,11 @@ static class Program
         if (a.Length == 2 && a[0] == "--sheet") { Sheet(a[1]); return 0; }
         if (a.Length == 2 && a[0] == "--test") { System.IO.File.WriteAllText(a[1], Test()); return 0; }
         if (a.Length == 2 && a[0] == "--big") { Big(a[1]); return 0; }
+        if (a.Length == 2 && a[0] == "--menutest")
+        {
+            var pf = new PetForm(); pf.Shown += delegate { pf.MenuTest(a[1]); };
+            Application.Run(pf); return 0;
+        }
         bool first;
         using (var mx = new Mutex(true, "SiamesGordoPet", out first))
         {
